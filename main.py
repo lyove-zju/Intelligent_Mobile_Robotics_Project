@@ -1,8 +1,10 @@
 from flight_environment import FlightEnvironment
+from path_planner import plan_path
+from trajectory_generator import generate_trajectory
 
 env = FlightEnvironment(50)
-start = (1,2,0)
-goal = (18,18,3)
+start = (19,1,4)
+goal = (2,18,1)
 
 # --------------------------------------------------------------------------------------------------- #
 # Call your path planning algorithm here. 
@@ -13,7 +15,17 @@ goal = (18,18,3)
 #   - column 3 contains the z-coordinates of all path points
 # This `path` array will be provided to the `env` object for visualization.
 
-path = [[0,0,0],[1,1,1],[2,2,2],[3,3,3]]
+print("Starting path planning...")
+print(f"Start: {start}, Goal: {goal}")
+
+# Use A* algorithm with 0.5m resolution and path smoothing
+path = plan_path(env, start, goal, resolution=0.5, smooth=True)
+
+if path is None:
+    print("Failed to find a path!")
+    exit(1)
+
+print(f"Path found with {len(path)} waypoints")
 
 # --------------------------------------------------------------------------------------------------- #
 
@@ -34,7 +46,24 @@ env.plot_cylinders(path)
 #   points on the same figure to clearly show how the continuous trajectory
 #   follows these path points.
 
+print("\nGenerating smooth trajectory...")
 
+# Generate trajectory with 2.0 m/s average velocity
+# The function automatically plots the trajectory
+t, trajectory, traj_gen = generate_trajectory(path, velocity=2.0, dt=0.01, plot=True)
+
+if trajectory is not None:
+    print(f"Trajectory generated with {len(trajectory)} points")
+    print(f"Total trajectory time: {t[-1]:.2f} seconds")
+    
+    # Optional: display velocity and acceleration profiles
+    t_vel, velocities = traj_gen.get_velocity_profile()
+    t_acc, accelerations = traj_gen.get_acceleration_profile()
+    
+    print(f"Max velocity: {velocities.max():.2f} m/s")
+    print(f"Max acceleration: {accelerations.max():.2f} m/s²")
+else:
+    print("Failed to generate trajectory!")
 
 
 # --------------------------------------------------------------------------------------------------- #

@@ -114,7 +114,13 @@ class FlightEnvironment:
         cylinders: N×4 array, [cx, cy, h, r]
         """
 
-        fig = plt.figure()
+        # Choose a preferred plotting style if available to avoid errors
+        preferred_styles = ['seaborn-white', 'seaborn', 'ggplot', 'default']
+        for s in preferred_styles:
+            if s in plt.style.available:
+                plt.style.use(s)
+                break
+        fig = plt.figure(figsize=(10, 8))
         ax = fig.add_subplot(111, projection='3d')
 
         cylinders = self.cylinders
@@ -123,32 +129,47 @@ class FlightEnvironment:
 
 
         Xmax, Ymax, Zmax = space_size
+        # draw cylinders with slightly higher mesh resolution for nicer rendering
         for cx, cy, h, r in cylinders:
-            z = np.linspace(0, h, 30)
-            theta = np.linspace(0, 2 * np.pi, 30)
+            z = np.linspace(0, h, 40)
+            theta = np.linspace(0, 2 * np.pi, 60)
             theta, z = np.meshgrid(theta, z)
 
             x = cx + r * np.cos(theta)
             y = cy + r * np.sin(theta)
 
-            ax.plot_surface(x, y, z, color='skyblue', alpha=0.8)
-            theta2 = np.linspace(0, 2*np.pi, 30)
+            # Use a single surface color and alpha for compatibility
+            ax.plot_surface(x, y, z, color='skyblue',
+                            linewidth=0, antialiased=True, shade=True, alpha=0.85)
+            theta2 = np.linspace(0, 2*np.pi, 60)
             x_top = cx + r * np.cos(theta2)
             y_top = cy + r * np.sin(theta2)
             z_top = np.ones_like(theta2) * h
-            ax.plot_trisurf(x_top, y_top, z_top, color='steelblue', alpha=0.8)
+            ax.plot_trisurf(x_top, y_top, z_top, color='steelblue', alpha=0.9)
 
         ax.set_xlim(0, self.env_width)
         ax.set_ylim(0, self.env_length)
         ax.set_zlim(0, self.env_height)
 
+        # Improve appearance
+        ax.set_box_aspect((self.env_width, self.env_length, self.env_height))
+        ax.set_xlabel('X (m)')
+        ax.set_ylabel('Y (m)')
+        ax.set_zlabel('Z (m)')
+        ax.set_title('Environment: Cylindrical Obstacles', pad=12)
+        ax.grid(True, linestyle=':', alpha=0.4)
+        ax.view_init(elev=30, azim=-60)
+
 
         if path is not None:
             path = np.array(path)
             xs, ys, zs = path[:, 0], path[:, 1], path[:, 2]
-            ax.plot(xs, ys, zs, linewidth=2)     
-            ax.scatter(xs[0], ys[0], zs[0], s=40) 
-            ax.scatter(xs[-1], ys[-1], zs[-1], s=40) 
+            ax.plot(xs, ys, zs, linewidth=3, color='tomato', label='Planned Path')
+            ax.scatter(xs[0], ys[0], zs[0], s=100, color='green', label='Start', edgecolors='k')
+            ax.scatter(xs[-1], ys[-1], zs[-1], s=100, color='red', label='Goal', edgecolors='k')
+            # show intermediate waypoints
+            ax.scatter(xs, ys, zs, s=30, color='tomato', alpha=0.9)
+            ax.legend(loc='upper left')
         self.set_axes_equal(ax)
         plt.show()
 
